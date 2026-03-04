@@ -1,22 +1,76 @@
-# 🏢 Contoso Copilot Agent Monitoring Demo
+# 🏢 Copilot Observability with OpenTelemetry
 
-Enterprise observability for GitHub Copilot Chat — traces, metrics, and events powered by [OpenTelemetry GenAI semantic conventions](https://github.com/open-telemetry/semantic-conventions/blob/main/docs/gen-ai/), flowing into the monitoring stack you already run.
+> A production-ready showcase of GitHub Copilot Chat monitoring using OpenTelemetry — standard telemetry, enterprise-grade observability, zero code changes required.
 
-## The Scenario
+Enterprise teams need visibility into their AI investments. This demonstration shows how GitHub Copilot Chat's native OpenTelemetry instrumentation provides complete observability across usage, performance, and compliance — all flowing into your existing monitoring infrastructure.
 
-Contoso is a Fortune 500 company with 500+ developers using GitHub Copilot. Their platform engineering team needs answers to three board-level questions:
+---
 
-1. **"What's our ROI?"** — Token consumption, estimated cost, and agent-mode adoption trends
-2. **"Is it fast enough?"** — Latency percentiles and time-to-first-token for developer experience
-3. **"Can we audit it?"** — Full trace of every tool call, file read, and code generation
+## Why OpenTelemetry for Copilot?
 
-This demo shows how Copilot Chat's built-in OTel instrumentation answers all three — with zero custom code.
+Modern AI-powered development requires the same observability standards as any critical production service. OpenTelemetry provides:
+
+✅ **Industry Standards** — Open-source, vendor-neutral semantic conventions for GenAI workloads
+
+✅ **Zero Custom Code** — Copilot Chat emits telemetry natively; just set environment variables
+
+✅ **Your Infrastructure** — Send data to Jaeger, Grafana, Azure Monitor, Datadog, Splunk, or any OTel-compatible backend
+
+✅ **Complete Visibility** — Traces, metrics, and logs for every interaction, tool call, and code generation
+
+✅ **No Vendor Lock-in** — Your telemetry data stays where you control it, with your retention policies
+
+---
+
+## Business Value: The Questions That Matter
+
+Enterprise platform teams face three critical questions when deploying GitHub Copilot at scale:
+
+### 💰 "What's our ROI?"
+Track token consumption, estimate costs, and measure adoption patterns across teams. Understand which developers are leveraging agent mode and how it impacts productivity.
+
+### ⚡ "Is it fast enough?"
+Monitor latency percentiles and time-to-first-token to ensure developers aren't waiting. Identify performance bottlenecks before they impact adoption.
+
+### 🔍 "Can we audit it?"
+For compliance and security, trace every interaction: which tools were called, what code was read, and what was generated. Complete audit trails with full context.
+
+---
+
+## The Solution
+
+This demo demonstrates how GitHub Copilot Chat's built-in OpenTelemetry instrumentation answers all three questions — flowing directly into the observability stack you already operate. No custom instrumentation code, no proprietary agents, no vendor lock-in.
 
 ## Prerequisites
 
-- **Docker Desktop** — for the local observability stack
-- **Node.js 18+** — for the synthetic data seeder
-- **Azure CLI** (`az`) — only if using the Azure path
+| Requirement | Purpose |
+|-------------|---------|
+| **Docker Desktop** | Local observability stack (OTel Collector, Jaeger, Prometheus, Grafana) |
+| **Node.js 18+** | Synthetic data seeder for dashboard visualization |
+| **Azure CLI** (`az`) | Required only for Azure Monitor integration path |
+
+---
+
+## Quick Start
+
+### Local Demo (Recommended for First-Time Users)
+
+```bash
+cd demo
+
+# 1. Launch the observability stack
+#    This starts: OTel Collector → Jaeger + Prometheus + Grafana
+./demo.sh
+
+# 2. Populate dashboards with realistic synthetic data
+#    Generates 6 teams, 7 days of usage patterns
+npx tsx seed-data.ts
+
+# 3. Access the dashboards
+#    Grafana:  http://localhost:3001  (admin / contoso)
+#    Jaeger:   http://localhost:16686
+#    Prometheus: http://localhost:9090
+```
 
 ## Quick Start (Local)
 
