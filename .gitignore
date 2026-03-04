@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Environment files
+.env
+demo/.env
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Docker volumes
+docker-data/
+
+# Editor
+.idea/
+*.swp
+*.swo
+*~

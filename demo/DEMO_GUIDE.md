@@ -93,7 +93,7 @@ npx tsx seed-data.ts
 | **Tool Calls by Name** | Which tools are most valuable? | *"readFile and searchFiles dominate — Copilot is actually reading your codebase, not hallucinating."* |
 | **Time to First Token** | How long do developers wait before they see output? | *"TTFT under 1 second means streaming feels real-time."* |
 | **Sessions Over Time** | Is adoption growing? | *"Week-over-week session growth = organic adoption. This is your ROI chart."* |
-| **LLM Call Duration by Model** | Should we switch models? | *"If gpt-4o-mini is fast enough for 80% of queries, you can save significantly."* |
+| **LLM Call Duration by Model** | Should we switch models? | *"If Claude Sonnet 4.6 is fast enough for 80% of queries vs Opus 4.6, you can save significantly."* |
 | **Stat panels (bottom row)** | Executive summary | *"Four numbers Sarah puts in her board deck: sessions, tokens, tool calls, avg response time."* |
 
 **Key line:**

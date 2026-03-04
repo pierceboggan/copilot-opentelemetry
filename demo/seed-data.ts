@@ -6,7 +6,7 @@
  *  - 6 engineering teams with distinct usage patterns
  *  - Adoption growth curve over 7 days (week-over-week)
  *  - Peak-hours traffic (9am-5pm bell curve, lunch dip)
- *  - Realistic model mix (gpt-4o dominant, mini for simple tasks)
+ *  - Realistic model mix (GPT-5.3-Codex dominant, Claude & Gemini mix)
  *  - Weighted tool distribution (readFile >> runTests)
  *  - Occasional errors and slow outliers
  *  - Subagent traces (nested invoke_agent spans)
@@ -29,12 +29,12 @@ function getArg(flag: string, fallback: string): string {
 
 // ── Contoso org structure ──────────────────────────────────────
 const TEAMS = [
-  { name: "Platform",      devs: 45, modelMix: { "gpt-4o": 0.6, "gpt-4o-mini": 0.3, "claude-3.5-sonnet": 0.1 }, agentBias: 0.7, errorRate: 0.02 },
-  { name: "Payments",      devs: 30, modelMix: { "gpt-4o": 0.8, "gpt-4o-mini": 0.15, "claude-3.5-sonnet": 0.05 }, agentBias: 0.6, errorRate: 0.03 },
-  { name: "Mobile",        devs: 25, modelMix: { "gpt-4o": 0.5, "gpt-4o-mini": 0.4, "claude-3.5-sonnet": 0.1 }, agentBias: 0.8, errorRate: 0.04 },
-  { name: "Data-Platform", devs: 20, modelMix: { "gpt-4o": 0.7, "gpt-4o-mini": 0.2, "claude-3.5-sonnet": 0.1 }, agentBias: 0.5, errorRate: 0.02 },
-  { name: "Frontend",      devs: 35, modelMix: { "gpt-4o": 0.4, "gpt-4o-mini": 0.5, "claude-3.5-sonnet": 0.1 }, agentBias: 0.9, errorRate: 0.05 },
-  { name: "Security",      devs: 15, modelMix: { "gpt-4o": 0.9, "gpt-4o-mini": 0.05, "claude-3.5-sonnet": 0.05 }, agentBias: 0.4, errorRate: 0.01 },
+  { name: "Platform",      devs: 45, modelMix: { "gpt-5.3-codex": 0.45, "claude-sonnet-4.6": 0.25, "claude-opus-4.6": 0.15, "gemini-3.1-pro": 0.15 }, agentBias: 0.7, errorRate: 0.02 },
+  { name: "Payments",      devs: 30, modelMix: { "gpt-5.3-codex": 0.35, "claude-sonnet-4.6": 0.20, "claude-opus-4.6": 0.30, "gemini-3.1-pro": 0.15 }, agentBias: 0.6, errorRate: 0.03 },
+  { name: "Mobile",        devs: 25, modelMix: { "gpt-5.3-codex": 0.50, "claude-sonnet-4.6": 0.30, "claude-opus-4.6": 0.05, "gemini-3.1-pro": 0.15 }, agentBias: 0.8, errorRate: 0.04 },
+  { name: "Data-Platform", devs: 20, modelMix: { "gpt-5.3-codex": 0.30, "claude-sonnet-4.6": 0.20, "claude-opus-4.6": 0.20, "gemini-3.1-pro": 0.30 }, agentBias: 0.5, errorRate: 0.02 },
+  { name: "Frontend",      devs: 35, modelMix: { "gpt-5.3-codex": 0.55, "claude-sonnet-4.6": 0.25, "claude-opus-4.6": 0.05, "gemini-3.1-pro": 0.15 }, agentBias: 0.9, errorRate: 0.05 },
+  { name: "Security",      devs: 15, modelMix: { "gpt-5.3-codex": 0.20, "claude-sonnet-4.6": 0.15, "claude-opus-4.6": 0.50, "gemini-3.1-pro": 0.15 }, agentBias: 0.4, errorRate: 0.01 },
 ];
 
 // Weighted tool distribution — readFile and searchFiles dominate
@@ -47,9 +47,10 @@ const TOOL_TOTAL = TOOL_WEIGHTS.reduce((s, [, w]) => s + w, 0);
 
 // Model-specific latency profiles (seconds)
 const MODEL_LATENCY: Record<string, { min: number; p50: number; p95: number }> = {
-  "gpt-4o":            { min: 1.0, p50: 2.5, p95: 6.0 },
-  "gpt-4o-mini":       { min: 0.3, p50: 0.8, p95: 2.0 },
-  "claude-3.5-sonnet": { min: 0.8, p50: 2.0, p95: 5.0 },
+  "gpt-5.3-codex":     { min: 0.4, p50: 1.2, p95: 3.5 },
+  "claude-sonnet-4.6": { min: 0.5, p50: 1.5, p95: 4.0 },
+  "claude-opus-4.6":   { min: 1.0, p50: 3.0, p95: 8.0 },
+  "gemini-3.1-pro":    { min: 0.5, p50: 1.4, p95: 3.8 },
 };
 
 // Tool-specific latency profiles (ms)
@@ -93,7 +94,7 @@ function pickModel(mix: Record<string, number>): string {
     r -= prob;
     if (r <= 0) return model;
   }
-  return "gpt-4o";
+  return "gpt-5.3-codex";
 }
 
 // Bell curve: peak at 11am and 3pm, dip at noon, low outside 9-5
@@ -172,16 +173,18 @@ const SAMPLE_TOOL_ARGS: Record<string, () => string> = {
 
 // Model-specific request parameters
 const MODEL_PARAMS: Record<string, { maxTokens: number; maxPromptTokens: number; temperature: number; topP: number }> = {
-  "gpt-4o":            { maxTokens: 4096, maxPromptTokens: 128000, temperature: 0.1, topP: 0.95 },
-  "gpt-4o-mini":       { maxTokens: 2048, maxPromptTokens: 128000, temperature: 0.2, topP: 0.95 },
-  "claude-3.5-sonnet": { maxTokens: 4096, maxPromptTokens: 200000, temperature: 0.1, topP: 0.95 },
+  "gpt-5.3-codex":     { maxTokens: 16384, maxPromptTokens: 400000, temperature: 0.1, topP: 0.95 },
+  "claude-sonnet-4.6": { maxTokens: 8192,  maxPromptTokens: 200000, temperature: 0.1, topP: 0.95 },
+  "claude-opus-4.6":   { maxTokens: 16384, maxPromptTokens: 200000, temperature: 0.1, topP: 0.95 },
+  "gemini-3.1-pro":    { maxTokens: 8192,  maxPromptTokens: 1000000, temperature: 0.1, topP: 0.95 },
 };
 
-// Versioned model names for response (more realistic than echoing request model)
+// Versioned model names for response
 const MODEL_RESPONSE_VERSIONS: Record<string, string> = {
-  "gpt-4o":            "gpt-4o-2024-08-06",
-  "gpt-4o-mini":       "gpt-4o-mini-2024-07-18",
-  "claude-3.5-sonnet": "claude-3-5-sonnet-20241022",
+  "gpt-5.3-codex":     "gpt-5.3-codex-2026-02-12",
+  "claude-sonnet-4.6": "claude-sonnet-4.6-20260218",
+  "claude-opus-4.6":   "claude-opus-4.6-20260218",
+  "gemini-3.1-pro":    "gemini-3.1-pro-2026-02",
 };
 
 // ── OTel Log record (events) ───────────────────────────────────
@@ -209,7 +212,7 @@ function generateAgentInvocation(opts: InvocationOpts): { spans: Span[]; metrics
   const traceId = parentTraceId ?? randomTraceId();
   const model = pickModel(team.modelMix);
   const responseModel = MODEL_RESPONSE_VERSIONS[model] ?? model;
-  const params = MODEL_PARAMS[model] ?? MODEL_PARAMS["gpt-4o"];
+  const params = MODEL_PARAMS[model] ?? MODEL_PARAMS["gpt-5.3-codex"];
   const agent = Math.random() < team.agentBias ? "copilot" : "workspace";
   const conversationId = randomId().slice(0, 8);
   const turns = isSubagent ? Math.floor(randomBetween(1, 3)) : Math.floor(randomBetween(1, 7));
@@ -225,7 +228,7 @@ function generateAgentInvocation(opts: InvocationOpts): { spans: Span[]; metrics
   let currentTimeMs = baseTimeMs;
   const agentSpanId = randomSpanId();
   const agentStartMs = currentTimeMs;
-  const latencyProfile = MODEL_LATENCY[model] ?? MODEL_LATENCY["gpt-4o"];
+  const latencyProfile = MODEL_LATENCY[model] ?? MODEL_LATENCY["gpt-5.3-codex"];
   const isError = Math.random() < team.errorRate;
   const errorTurn = isError ? Math.floor(Math.random() * turns) : -1;
 
@@ -250,8 +253,10 @@ function generateAgentInvocation(opts: InvocationOpts): { spans: Span[]; metrics
   for (let turn = 0; turn < turns; turn++) {
     const chatDurationS = Math.max(latencyProfile.min, logNormal(latencyProfile.p50));
     const chatDurationMs = chatDurationS * 1000;
-    const inputTokens = Math.floor(logNormal(model === "gpt-4o-mini" ? 1500 : 4000, 0.6));
-    const outputTokens = Math.floor(logNormal(model === "gpt-4o-mini" ? 300 : 800, 0.6));
+    const inputTokens = Math.floor(logNormal(
+      model === "gpt-5.3-codex" ? 2000 : model === "claude-opus-4.6" ? 6000 : 4000, 0.6));
+    const outputTokens = Math.floor(logNormal(
+      model === "gpt-5.3-codex" ? 500 : model === "claude-opus-4.6" ? 1200 : 800, 0.6));
     const ttft = Math.max(0.1, logNormal(0.5, 0.4));
     totalInputTokens += inputTokens;
     totalOutputTokens += outputTokens;
@@ -618,6 +623,13 @@ function generateSchedule(): ScheduledInvocation[] {
 }
 
 // ── Main ───────────────────────────────────────────────────────
+const WAVE_DELAY_MS = parseInt(getArg("--wave-delay", "3000"), 10);
+const NUM_WAVES = parseInt(getArg("--waves", "30"), 10);
+
+function sleep(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
 async function main() {
   const schedule = generateSchedule();
 
@@ -627,29 +639,44 @@ async function main() {
   console.log(`   Scale:       ${SCALE}x`);
   console.log(`   Teams:       ${TEAMS.length} (${TEAMS.reduce((s, t) => s + t.devs, 0)} developers)`);
   console.log(`   Invocations: ${schedule.length}`);
+  console.log(`   Waves:       ${NUM_WAVES} (${WAVE_DELAY_MS}ms delay between each)`);
+  console.log(`   Est. time:   ~${Math.round(NUM_WAVES * WAVE_DELAY_MS / 1000)}s`);
   console.log(``);
 
-  // Batch sends — group by minute to avoid overwhelming the collector
+  // Split schedule into waves with delays between them so Prometheus
+  // sees counters incrementing across multiple scrapes
+  const waveSize = Math.ceil(schedule.length / NUM_WAVES);
   const BATCH_SIZE = 20;
   let sent = 0;
-  for (let i = 0; i < schedule.length; i += BATCH_SIZE) {
-    const batch = schedule.slice(i, i + BATCH_SIZE);
-    const promises = batch.map(async ({ timeMs, team }) => {
-      const { spans, metrics, logs } = generateAgentInvocation({ baseTimeMs: timeMs, team });
-      await sendTraces(spans);
-      await sendMetrics(metrics, timeMs);
-      await sendLogs(logs);
-      return { name: spans[0].name, team: team.name, spans: spans.length, logs: logs.length };
-    });
 
-    const results = await Promise.all(promises);
-    sent += results.length;
+  for (let wave = 0; wave < NUM_WAVES; wave++) {
+    const waveStart = wave * waveSize;
+    const waveEnd = Math.min(waveStart + waveSize, schedule.length);
+    const waveItems = schedule.slice(waveStart, waveEnd);
 
-    // Progress every 100 invocations
-    if (sent % 100 < BATCH_SIZE) {
-      const pct = Math.round((sent / schedule.length) * 100);
-      const sampleTeams = [...new Set(results.map(r => r.team))].join(", ");
-      console.log(`  📊 [${sent}/${schedule.length}] ${pct}% — teams: ${sampleTeams}`);
+    for (let i = 0; i < waveItems.length; i += BATCH_SIZE) {
+      const batch = waveItems.slice(i, i + BATCH_SIZE);
+      const promises = batch.map(async ({ timeMs, team }) => {
+        const { spans, metrics, logs } = generateAgentInvocation({ baseTimeMs: timeMs, team });
+        await sendTraces(spans);
+        await sendMetrics(metrics, timeMs);
+        await sendLogs(logs);
+        return { name: spans[0].name, team: team.name, spans: spans.length, logs: logs.length };
+      });
+
+      const results = await Promise.all(promises);
+      sent += results.length;
+
+      if (sent % 100 < BATCH_SIZE) {
+        const pct = Math.round((sent / schedule.length) * 100);
+        const sampleTeams = [...new Set(results.map(r => r.team))].join(", ");
+        console.log(`  📊 [${sent}/${schedule.length}] ${pct}% (wave ${wave + 1}/${NUM_WAVES}) — teams: ${sampleTeams}`);
+      }
+    }
+
+    // Delay between waves so Prometheus scrapes see incremental growth
+    if (wave < NUM_WAVES - 1) {
+      await sleep(WAVE_DELAY_MS);
     }
   }
 
@@ -662,9 +689,9 @@ async function main() {
   console.log(`   Story highlights to look for:`);
   console.log(`   • Adoption ramp: sessions growing ~3x over ${DAYS} days`);
   console.log(`   • Peak hours: 10am-12pm and 2pm-4pm Pacific`);
-  console.log(`   • Model mix: gpt-4o dominates, gpt-4o-mini for Frontend/Mobile`);
+  console.log(`   • Model mix: GPT-5.3-Codex leads, Opus 4.6 for Security/Payments`);
   console.log(`   • Tool usage: readFile + searchFiles >> runTests`);
-  console.log(`   • Team comparison: Security uses gpt-4o 90%, lowest error rate`);
+  console.log(`   • Team comparison: Security uses Claude Opus 4.6 50%, lowest error rate`);
 }
 
 main().catch(e => { console.error("❌", e); process.exit(1); });
