@@ -1,0 +1,178 @@
+{
+  "version": "Notebook/1.0",
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# 🏢 Contoso — Copilot Agent Monitoring\n\nReal-time observability for GitHub Copilot Chat agent interactions across the engineering organization.\n\n> Data sourced from OpenTelemetry instrumentation via OTel Collector → Azure Application Insights."
+      },
+      "name": "header"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "name": "TimeRange",
+            "type": 4,
+            "defaultValue": "Last hour",
+            "typeSettings": {
+              "selectableValues": [
+                { "durationMs": 3600000, "displayName": "Last hour" },
+                { "durationMs": 14400000, "displayName": "Last 4 hours" },
+                { "durationMs": 86400000, "displayName": "Last 24 hours" },
+                { "durationMs": 604800000, "displayName": "Last 7 days" }
+              ]
+            }
+          }
+        ]
+      },
+      "name": "parameters"
+    },
+    {
+      "type": 1,
+      "content": { "json": "## Overview" },
+      "name": "overview-header"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let sessions = customMetrics | where name == 'copilot_chat.session.count' | where timestamp {TimeRange} | summarize Sessions = sum(value);\nlet tokens = customMetrics | where name == 'gen_ai.client.token.usage' | where timestamp {TimeRange} | summarize Tokens = sum(value);\nlet toolCalls = customMetrics | where name == 'copilot_chat.tool.call.count' | where timestamp {TimeRange} | summarize ToolCalls = sum(value);\nlet avgTTFT = customMetrics | where name == 'copilot_chat.time_to_first_token' | where timestamp {TimeRange} | summarize TTFT_p50 = round(percentile(value, 50), 2);\nsessions | extend dummy = 1 | join kind=inner (tokens | extend dummy = 1) on dummy | join kind=inner (toolCalls | extend dummy = 1) on dummy | join kind=inner (avgTTFT | extend dummy = 1) on dummy | project Sessions, Tokens, ToolCalls, TTFT_p50",
+        "size": 4,
+        "title": "Key Metrics",
+        "queryType": 0,
+        "visualization": "tiles",
+        "tileSettings": {
+          "showBorder": true
+        }
+      },
+      "name": "key-metrics"
+    },
+    {
+      "type": 1,
+      "content": { "json": "## 💰 Token Usage & Cost Estimation" },
+      "name": "token-header"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let inputCostPer1K = 0.005;\nlet outputCostPer1K = 0.015;\ncustomMetrics\n| where timestamp {TimeRange}\n| where name == 'gen_ai.client.token.usage'\n| extend model = tostring(customDimensions['gen_ai.request.model']),\n         tokenType = tostring(customDimensions['gen_ai.token.type'])\n| summarize totalTokens = sum(value) by model, tokenType\n| extend estimatedCost = round(iff(tokenType == 'input', totalTokens / 1000 * inputCostPer1K, totalTokens / 1000 * outputCostPer1K), 4)\n| order by estimatedCost desc",
+        "size": 0,
+        "title": "Token Usage by Model with Cost Estimate",
+        "queryType": 0,
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            { "columnMatch": "estimatedCost", "formatter": 8, "formatOptions": { "palette": "orange" } },
+            { "columnMatch": "totalTokens", "formatter": 3, "formatOptions": { "palette": "blue" } }
+          ]
+        }
+      },
+      "name": "token-cost-table"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics\n| where timestamp {TimeRange}\n| where name == 'gen_ai.client.token.usage'\n| extend tokenType = tostring(customDimensions['gen_ai.token.type'])\n| summarize totalTokens = sum(value) by bin(timestamp, 5m), tokenType\n| render timechart",
+        "size": 0,
+        "title": "Token Usage Over Time (Input vs Output)",
+        "queryType": 0,
+        "visualization": "timechart"
+      },
+      "name": "token-timechart"
+    },
+    {
+      "type": 1,
+      "content": { "json": "## 🛠️ Tool Usage" },
+      "name": "tools-header"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics\n| where timestamp {TimeRange}\n| where name == 'copilot_chat.tool.call.count'\n| extend toolName = tostring(customDimensions['copilot_chat.tool.name']),\n         success = tostring(customDimensions['copilot_chat.tool.success'])\n| summarize totalCalls = sum(value) by toolName, success\n| order by totalCalls desc",
+        "size": 0,
+        "title": "Tool Calls by Name & Success Rate",
+        "queryType": 0,
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            { "columnMatch": "totalCalls", "formatter": 3, "formatOptions": { "palette": "blue" } }
+          ]
+        }
+      },
+      "name": "tool-usage-table"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics\n| where timestamp {TimeRange}\n| where name == 'copilot_chat.tool.call.count'\n| extend toolName = tostring(customDimensions['copilot_chat.tool.name'])\n| summarize totalCalls = sum(value) by bin(timestamp, 5m), toolName\n| render timechart",
+        "size": 0,
+        "title": "Tool Calls Over Time",
+        "queryType": 0,
+        "visualization": "timechart"
+      },
+      "name": "tool-timechart"
+    },
+    {
+      "type": 1,
+      "content": { "json": "## ⚡ Performance" },
+      "name": "perf-header"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics\n| where timestamp {TimeRange}\n| where name == 'gen_ai.client.operation.duration'\n| extend model = tostring(customDimensions['gen_ai.request.model'])\n| summarize p50 = round(percentile(value, 50), 3),\n    p95 = round(percentile(value, 95), 3),\n    p99 = round(percentile(value, 99), 3),\n    callCount = count()\n    by model",
+        "size": 0,
+        "title": "LLM Call Latency by Model (seconds)",
+        "queryType": 0,
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            { "columnMatch": "p95", "formatter": 8, "formatOptions": { "palette": "yellowOrangeRed" } },
+            { "columnMatch": "p99", "formatter": 8, "formatOptions": { "palette": "redBright" } }
+          ]
+        }
+      },
+      "name": "llm-latency"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics\n| where timestamp {TimeRange}\n| where name == 'copilot_chat.time_to_first_token'\n| summarize p50 = round(percentile(value, 50), 3),\n    p95 = round(percentile(value, 95), 3),\n    avg = round(avg(value), 3)\n| extend metric = 'Time to First Token (seconds)'\n| project metric, p50, p95, avg",
+        "size": 4,
+        "title": "Time to First Token",
+        "queryType": 0,
+        "visualization": "tiles"
+      },
+      "name": "ttft"
+    },
+    {
+      "type": 1,
+      "content": { "json": "## 📈 Adoption Trend" },
+      "name": "adoption-header"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics\n| where timestamp {TimeRange}\n| where name == 'copilot_chat.session.count'\n| summarize sessions = sum(value) by bin(timestamp, 1h)\n| render timechart",
+        "size": 0,
+        "title": "Chat Sessions Over Time",
+        "queryType": 0,
+        "visualization": "timechart"
+      },
+      "name": "sessions-trend"
+    }
+  ],
+  "fallbackResourceIds": [],
+  "fromTemplateId": "contoso-copilot-monitoring"
+}

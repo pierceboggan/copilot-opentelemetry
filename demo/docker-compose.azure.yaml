@@ -1,0 +1,11 @@
+# Docker Compose override for Azure Application Insights fan-out.
+# Usage: docker compose -f docker-compose.yaml -f docker-compose.azure.yaml up -d
+#
+# Requires APPLICATIONINSIGHTS_CONNECTION_STRING in your environment or .env.demo
+
+services:
+  otel-collector:
+    volumes:
+      - ./otel-collector-azure.yaml:/etc/otel/config.yaml:ro
+    environment:
+      - APPLICATIONINSIGHTS_CONNECTION_STRING=${APPLICATIONINSIGHTS_CONNECTION_STRING}
